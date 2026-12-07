@@ -24,7 +24,8 @@ class GeoMessages : FirebaseMessagingService() {
         if (System.currentTimeMillis() - at !in -10000L..120000L) return
         val accepted = getSharedPreferences("live_location", MODE_PRIVATE)
             .getStringSet("viewers:$uid", emptySet()).orEmpty()
-        if (message.data["owner"] !in accepted) return
+        val owner = message.data["owner"] ?: return
+        if (owner !in accepted) return
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val manager = getSystemService(NotificationManager::class.java)
@@ -36,7 +37,7 @@ class GeoMessages : FirebaseMessagingService() {
             else Notification.Builder(this).setPriority(Notification.PRIORITY_HIGH)
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        manager.notify(message.data["owner"].hashCode(), builder
+        manager.notify(owner.hashCode(), builder
             .setContentTitle("GeoTrack-P SOS")
             .setContentText("A person you agreed to view sent an SOS.")
             .setSmallIcon(android.R.drawable.stat_sys_warning)

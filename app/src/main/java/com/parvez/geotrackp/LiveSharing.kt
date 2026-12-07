@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.widget.EditText
@@ -38,7 +39,13 @@ internal class LiveSharing(private val activity: MainActivity, private val accou
     private var lastSos = 0L
     private var sharingUntil = 0L
     private val stopTimer = Runnable { stop() }
-    private val listener = LocationListener { publish(it) }
+    private val listener = object : LocationListener {
+        override fun onLocationChanged(location: Location) = publish(location)
+        override fun onProviderEnabled(provider: String) = Unit
+        override fun onProviderDisabled(provider: String) = Unit
+        @Deprecated("Legacy Android location callback")
+        override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+    }
     private val uid get() = account.auth?.currentUser?.uid
 
     private fun message(text: String) = Toast.makeText(activity, text, Toast.LENGTH_LONG).show()
@@ -89,7 +96,7 @@ internal class LiveSharing(private val activity: MainActivity, private val accou
     private fun consent(me: String, revoke: Boolean) {
         val title = if (revoke) "Revoke viewing consent" else "Agree to view"
         val description = if (revoke) "Enter the sharer’s ID to withdraw your permission immediately."
-            else "Enter the ID shared directly by someone you trust. They must separately choose to share. Your permission lasts 24 hours."
+            else "Enter the ID shared directly by someone you trust. They must separately choose to share. Your permission lasts 23 hours."
         prompt(title, description) { owner ->
             if (uid != me || !validId(owner)) return@prompt message("Enter another person's sharing ID")
             val root = database() ?: return@prompt
@@ -243,7 +250,7 @@ internal class LiveSharing(private val activity: MainActivity, private val accou
         lastPoint = null
         inside = null
         refs.forEach { it.removeValue() }
-        activity.refreshHome()
+        if (refs.isNotEmpty()) activity.refreshHome()
     }
 
     fun clearWatchers() {

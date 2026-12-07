@@ -8,3 +8,5 @@ functions/.env*
 firebase-debug.log*
 firestore-debug.log
 database-debug.log
+
+tests/node_modules/

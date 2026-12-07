@@ -58,3 +58,14 @@ existing Realtime Database. The viewer must allow Android notifications.
 Deploying this relay on Cloud Functions requires a billing-enabled project and
 explicit approval. The APK workflow neither deploys Firebase resources nor
 changes billing.
+
+### Verification
+
+GitHub Actions checks the debug APK signature and launches the app in an
+Android 35 emulator. To run the database rules tests locally without touching
+production:
+
+```sh
+npm ci --prefix tests
+npx -y firebase-tools@latest emulators:exec --only firestore,database   --project demo-geotrack-p "node --test tests/firebase-rules.cjs"
+```
