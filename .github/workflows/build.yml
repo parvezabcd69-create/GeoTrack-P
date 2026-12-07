@@ -29,7 +29,7 @@ jobs:
           gradle-version: '8.10.2'
       - name: Configure Firebase when available
         env:
-          FIREBASE_ANDROID_CONFIG: ${{ secrets.FIREBASE_ANDROID_CONFIG }}
+          FIREBASE_ANDROID_CONFIG: ${{ github.event_name != 'pull_request' && secrets.FIREBASE_ANDROID_CONFIG }}
         run: |
           if [[ -n "$FIREBASE_ANDROID_CONFIG" ]]; then
             umask 077
@@ -49,9 +49,22 @@ jobs:
             echo "::notice::Building without Firebase runtime configuration"
           fi
       - name: Test and build APK
-        run: gradle testDebugUnitTest assembleDebug
+        env:
+          GEOTRACK_KEYSTORE_BASE64: ${{ github.event_name != 'pull_request' && secrets.GEOTRACK_KEYSTORE_BASE64 }}
+          GEOTRACK_KEYSTORE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.GEOTRACK_KEYSTORE_PASSWORD }}
+          GEOTRACK_KEY_ALIAS: ${{ github.event_name != 'pull_request' && secrets.GEOTRACK_KEY_ALIAS }}
+          GEOTRACK_KEY_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.GEOTRACK_KEY_PASSWORD }}
+        run: |
+          if [[ -n "$GEOTRACK_KEYSTORE_BASE64" ]]; then
+            [[ -n "$GEOTRACK_KEYSTORE_PASSWORD" && -n "$GEOTRACK_KEY_ALIAS" && -n "$GEOTRACK_KEY_PASSWORD" ]]
+            umask 077
+            export GEOTRACK_KEYSTORE_PATH="$RUNNER_TEMP/geotrack-signing.jks"
+            trap 'rm -f "$GEOTRACK_KEYSTORE_PATH"' EXIT
+            printf '%s' "$GEOTRACK_KEYSTORE_BASE64" | base64 --decode > "$GEOTRACK_KEYSTORE_PATH"
+          fi
+          gradle --no-daemon testDebugUnitTest assembleDebug
       - name: Verify APK signature
-        run: '"$ANDROID_HOME/build-tools/35.0.0/apksigner" verify app/build/outputs/apk/debug/app-debug.apk'
+        run: '"$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk'
       - uses: actions/upload-artifact@v4
         with:
           name: GeoTrack-P-debug

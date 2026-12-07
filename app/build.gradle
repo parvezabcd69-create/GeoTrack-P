@@ -8,6 +8,7 @@ if (file('google-services.json').exists()) {
     apply plugin: 'com.google.gms.google-services'
 }
 
+def ciKeystore = System.getenv('GEOTRACK_KEYSTORE_PATH')
 android {
     namespace 'com.parvez.geotrackp'
     compileSdk 35
@@ -17,6 +18,16 @@ android {
         targetSdk 35
         versionCode 2
         versionName '1.1.0'
+    }
+    if (ciKeystore) {
+        signingConfigs {
+            debug {
+                storeFile file(ciKeystore)
+                storePassword System.getenv('GEOTRACK_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('GEOTRACK_KEY_ALIAS')
+                keyPassword System.getenv('GEOTRACK_KEY_PASSWORD')
+            }
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

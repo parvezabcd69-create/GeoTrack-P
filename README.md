@@ -18,8 +18,18 @@ npx -y firebase-tools@latest apps:sdkconfig ANDROID   1:642378100731:android:105
 Use the file as the GitHub Actions secret `FIREBASE_ANDROID_CONFIG`. The build
 validates the expected project, package and Firebase app ID. Builds without the
 secret still run the prototype features and show a configuration message for
-cloud features. CI uploads a debug-signed APK. Use the same signing identity
-across builds that must install as updates.
+cloud features. CI uploads a debug APK and prints its public signing certificate
+fingerprints. For a stable signing identity across builds, use a dedicated test
+keystore and set these GitHub Actions secrets:
+
+- `GEOTRACK_KEYSTORE_BASE64` (base64-encoded keystore)
+- `GEOTRACK_KEYSTORE_PASSWORD`
+- `GEOTRACK_KEY_ALIAS`
+- `GEOTRACK_KEY_PASSWORD`
+
+Without these secrets, the GitHub runner uses its own debug signing key. A
+stable key lets Firebase recognize the same signing fingerprints across builds
+and lets Android install those builds as updates.
 
 In Firebase Authentication, configure the email/password, Google and phone
 providers. Register the signing certificate SHA-1 and SHA-256 for the APK under
