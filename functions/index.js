@@ -11,9 +11,9 @@ const region = defineString("GEOTRACK_DATABASE_FUNCTION_REGION");
 
 exports.sendSos = onValueWritten({
   ref: "/shares/{owner}/{recipient}/sos",
-  instance,
   region,
 }, async (event) => {
+  if (event.instance !== instance.value()) return;
   const { owner, recipient } = event.params;
   const at = event.data.after.val();
   const now = Date.now();
