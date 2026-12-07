@@ -59,7 +59,8 @@ during an active sharing session and displays local entry and exit messages.
 
 ### SOS delivery
 
-Android registers an FCM device token for the signed-in account. The included
+The app displays SOS alerts to authorized viewers watching live locations.
+Android also registers an FCM device token for the signed-in account. The included
 `sendSos` Cloud Function checks the active sharing record and the viewer's
 consent before sending a short-lived, data-only message without coordinates.
 It throttles repeated requests for the same pair. Set

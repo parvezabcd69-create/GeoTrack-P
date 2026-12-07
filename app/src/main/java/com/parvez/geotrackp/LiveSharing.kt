@@ -32,6 +32,7 @@ internal class LiveSharing(private val activity: MainActivity, private val accou
     private val watched = linkedMapOf<String, Pair<DatabaseReference, ValueEventListener>>()
     private val points = linkedMapOf<String, String>()
     private val expiries = mutableMapOf<String, Runnable>()
+    private val seenSos = mutableMapOf<String, Long>()
     private var pending = false
     private var generation = 0
     private var lastPoint: Location? = null
@@ -128,6 +129,7 @@ internal class LiveSharing(private val activity: MainActivity, private val accou
         watched.remove(owner)?.let { (ref, observer) -> ref.removeEventListener(observer) }
         expiries.remove(owner)?.let(handler::removeCallbacks)
         points.remove(owner)
+        seenSos.remove(owner)
     }
 
     private fun invite(me: String) {
@@ -253,7 +255,8 @@ internal class LiveSharing(private val activity: MainActivity, private val accou
         if (refs.isNotEmpty()) activity.refreshHome()
     }
 
-    fun clearWatchers() {
+    fun clearWatchers(accountChanged: Boolean = false) {
+        if (accountChanged) seenSos.clear()
         watched.values.forEach { (ref, observer) -> ref.removeEventListener(observer) }
         watched.clear()
         expiries.values.forEach(handler::removeCallbacks)
@@ -272,6 +275,14 @@ internal class LiveSharing(private val activity: MainActivity, private val accou
                 val lng = snapshot.child("point/lng").getValue(Double::class.java)
                 val until = snapshot.child("until").getValue(Long::class.java) ?: 0L
                 val at = snapshot.child("point/at").getValue(Long::class.java) ?: 0L
+                val sos = snapshot.child("sos").getValue(Long::class.java) ?: 0L
+                if (until > now && now - sos in 0L..60000L &&
+                    sos > (seenSos[owner] ?: 0L)) {
+                    seenSos[owner] = sos
+                    AlertDialog.Builder(activity).setTitle("GeoTrack-P SOS")
+                        .setMessage("A person you agreed to view sent an SOS. Contact them to check whether they need help.")
+                        .setPositiveButton("OK", null).show()
+                }
                 expiries.remove(owner)?.let(handler::removeCallbacks)
                 points.remove(owner)
                 if (lat != null && lng != null && now < minOf(until, at + 30000)) {
@@ -306,7 +317,7 @@ internal class LiveSharing(private val activity: MainActivity, private val accou
     private fun confirmSos() {
         if (sessions.isEmpty()) return message("Start sharing with trusted viewers before sending SOS")
         AlertDialog.Builder(activity).setTitle("Send SOS?")
-            .setMessage("Notify your current viewers. Delivery depends on your connection and their notification settings.")
+            .setMessage("Send an SOS to your current viewers. Viewers who are online in the app can see it. Background delivery requires the configured push relay and notification permission.")
             .setNegativeButton("Cancel", null).setPositiveButton("Send SOS") { _, _ ->
                 val now = System.currentTimeMillis()
                 if (now - lastSos < 60000 || now >= sharingUntil) return@setPositiveButton message("SOS is temporarily unavailable")

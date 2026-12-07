@@ -17,7 +17,7 @@ class MainActivity : Activity() {
  private var photoAccount: String? = null
  private var photoName = ""
  internal fun refreshHome() { if (::root.isInitialized && !isFinishing && !isDestroyed) home() }
- internal fun accountChanged() { live.stop(); live.clearWatchers() }
+ internal fun accountChanged() { live.stop(); live.clearWatchers(accountChanged = true) }
  internal fun stopCloudSharing() = live.stop()
  internal fun showMap(coordinates: String) = openMap(coordinates)
  override fun onStop() { live.stop(); live.clearWatchers(); super.onStop() }
