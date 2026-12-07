@@ -1,0 +1,20 @@
+{
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "database": {
+    "rules": "database.rules.json"
+  },
+  "emulators": {
+    "firestore": {
+      "port": 8180
+    },
+    "database": {
+      "port": 9000
+    },
+    "singleProjectMode": true
+  },
+  "functions": {
+    "source": "functions"
+  }
+}

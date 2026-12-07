@@ -1,0 +1,10 @@
+.gradle/
+**/build/
+local.properties
+app/google-services.json
+*.jks
+functions/node_modules/
+functions/.env*
+firebase-debug.log*
+firestore-debug.log
+database-debug.log

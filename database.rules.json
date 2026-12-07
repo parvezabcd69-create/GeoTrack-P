@@ -1,0 +1,48 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "consent": {
+      "$viewer": {
+        "$owner": {
+          ".read": "(auth != null && auth.uid === $owner) || (auth != null && auth.uid === $viewer)",
+          ".write": "auth != null && auth.uid === $viewer",
+          ".validate": "$viewer !== $owner && newData.isNumber() && newData.val() > now && newData.val() <= now + 86400000"
+        }
+      }
+    },
+    "shares": {
+      "$owner": {
+        "$viewer": {
+          ".read": "(auth != null && auth.uid === $owner) || ((auth != null && auth.uid === $viewer) && root.child('consent').child($viewer).child($owner).val() > now && data.child('until').val() > now)",
+          ".write": "(auth != null && auth.uid === $owner) && (!newData.exists() || (root.child('consent').child($viewer).child($owner).val() > now && newData.child('until').val() <= root.child('consent').child($viewer).child($owner).val()))",
+          ".validate": "newData.hasChildren(['until'])",
+          "until": {
+            ".validate": "newData.isNumber() && newData.val() > now && newData.val() <= now + 900000"
+          },
+          "point": {
+            ".validate": "newData.hasChildren(['lat','lng','at'])",
+            "lat": {
+              ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90"
+            },
+            "lng": {
+              ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180"
+            },
+            "at": {
+              ".validate": "newData.isNumber() && newData.val() <= now && newData.val() >= now - 60000"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "sos": {
+            ".validate": "newData.isNumber() && newData.val() <= now && newData.val() >= now - 60000"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    }
+  }
+}

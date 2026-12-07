@@ -1,7 +1,8 @@
 name: Build GeoTrack-P APK
 on:
   push:
-    branches: [main]
+    branches: [main, 'codex/firebase-integration']
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,8 +11,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract source
-        run: unzip -o GeoTrack-P-Prototype-1.0.0.zip
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -28,11 +27,33 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
-      - name: Build APK
-        working-directory: GeoTrack-P
-        run: gradle assembleDebug
+      - name: Configure Firebase when available
+        env:
+          FIREBASE_ANDROID_CONFIG: ${{ secrets.FIREBASE_ANDROID_CONFIG }}
+        run: |
+          if [[ -n "$FIREBASE_ANDROID_CONFIG" ]]; then
+            umask 077
+            printf '%s' "$FIREBASE_ANDROID_CONFIG" > app/google-services.json
+            python - <<'PYTHON'
+          import json
+          from pathlib import Path
+          config = json.loads(Path("app/google-services.json").read_text())
+          assert config["project_info"]["project_id"] == "geo-track---p"
+          assert any(
+              client["client_info"]["mobilesdk_app_id"] == "1:642378100731:android:1051fe4f3d8eb9f84a655e"
+              and client["client_info"]["android_client_info"]["package_name"] == "com.parvez.geotrackp"
+              for client in config["client"]
+          )
+          PYTHON
+          else
+            echo "::notice::Building without Firebase runtime configuration"
+          fi
+      - name: Test and build APK
+        run: gradle testDebugUnitTest assembleDebug
+      - name: Verify APK signature
+        run: '"$ANDROID_HOME/build-tools/35.0.0/apksigner" verify app/build/outputs/apk/debug/app-debug.apk'
       - uses: actions/upload-artifact@v4
         with:
-          name: GeoTrack-P-1.0.0
-          path: GeoTrack-P/app/build/outputs/apk/debug/*.apk
+          name: GeoTrack-P-debug
+          path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
