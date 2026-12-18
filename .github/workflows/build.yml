@@ -50,10 +50,10 @@ jobs:
           fi
       - name: Test and build APK
         env:
-          GEOTRACK_KEYSTORE_BASE64: ${{ github.event_name != 'pull_request' && secrets.GEOTRACK_KEYSTORE_BASE64 }}
-          GEOTRACK_KEYSTORE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.GEOTRACK_KEYSTORE_PASSWORD }}
-          GEOTRACK_KEY_ALIAS: ${{ github.event_name != 'pull_request' && secrets.GEOTRACK_KEY_ALIAS }}
-          GEOTRACK_KEY_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.GEOTRACK_KEY_PASSWORD }}
+          GEOTRACK_KEYSTORE_BASE64: ${{ github.event_name != 'pull_request' && secrets.GEOTRACK_KEYSTORE_BASE64 || '' }}
+          GEOTRACK_KEYSTORE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.GEOTRACK_KEYSTORE_PASSWORD || '' }}
+          GEOTRACK_KEY_ALIAS: ${{ github.event_name != 'pull_request' && secrets.GEOTRACK_KEY_ALIAS || '' }}
+          GEOTRACK_KEY_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.GEOTRACK_KEY_PASSWORD || '' }}
         run: |
           if [[ -n "$GEOTRACK_KEYSTORE_BASE64" ]]; then
             [[ -n "$GEOTRACK_KEYSTORE_PASSWORD" && -n "$GEOTRACK_KEY_ALIAS" && -n "$GEOTRACK_KEY_PASSWORD" ]]
